@@ -3,7 +3,7 @@
 set -e
 
 echo "========================================="
-echo "Company Revenue Scraper Setup"
+echo "Company Revenue Scraper (Playwright)"
 echo "========================================="
 
 PROJECT_DIR=$(pwd)
@@ -14,6 +14,7 @@ sudo apt update
 sudo apt upgrade -y
 
 echo "Installing dependencies..."
+
 sudo apt install -y \
     python3 \
     python3-venv \
@@ -22,45 +23,6 @@ sudo apt install -y \
     wget \
     unzip \
     curl
-
-#############################################################
-# Install Google Chrome
-#############################################################
-
-if ! command -v google-chrome >/dev/null 2>&1; then
-    echo "Installing Google Chrome..."
-
-    wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-
-    sudo apt install -y ./google-chrome-stable_current_amd64.deb
-
-    rm google-chrome-stable_current_amd64.deb
-fi
-
-#############################################################
-# Install matching ChromeDriver
-#############################################################
-
-if ! command -v chromedriver >/dev/null 2>&1; then
-
-    echo "Installing ChromeDriver..."
-
-    CHROME_VERSION=$(google-chrome --product-version | cut -d '.' -f 1)
-
-    DRIVER_VERSION=$(curl -s \
-        https://googlechromelabs.github.io/chrome-for-testing/LATEST_RELEASE_$CHROME_VERSION)
-
-    wget -q \
-    https://storage.googleapis.com/chrome-for-testing-public/$DRIVER_VERSION/linux64/chromedriver-linux64.zip
-
-    unzip chromedriver-linux64.zip
-
-    sudo mv chromedriver-linux64/chromedriver /usr/local/bin/
-
-    sudo chmod +x /usr/local/bin/chromedriver
-
-    rm -rf chromedriver-linux64*
-fi
 
 #############################################################
 
@@ -73,6 +35,20 @@ source .venv/bin/activate
 pip install --upgrade pip
 
 pip install -r requirements.txt
+
+#############################################################
+# Install Playwright Browser
+#############################################################
+
+echo "Installing Playwright Chromium..."
+
+if [ ! -d "$HOME/.cache/ms-playwright" ]; then
+    echo "Installing Playwright Chromium..."
+    python -m playwright install chromium
+    python -m playwright install-deps chromium
+else
+    echo "Playwright Chromium already installed."
+fi
 
 #############################################################
 
@@ -99,7 +75,8 @@ WorkingDirectory=$PROJECT_DIR
 
 Environment=DATA_DIR=$PROJECT_DIR/data
 
-ExecStart=$PROJECT_DIR/.venv/bin/python $PROJECT_DIR/revenue_scraper.py
+ExecStart=$PROJECT_DIR/.venv/bin/python \
+    $PROJECT_DIR/revenue_scraper_playwright.py
 
 Restart=always
 RestartSec=20
@@ -118,7 +95,7 @@ sudo systemctl daemon-reload
 
 sudo systemctl enable ${SERVICE_NAME}
 
-sudo systemctl start ${SERVICE_NAME}
+sudo systemctl restart ${SERVICE_NAME}
 
 echo ""
 echo "========================================="

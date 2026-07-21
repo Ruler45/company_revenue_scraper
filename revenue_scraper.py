@@ -194,6 +194,10 @@ def get_revenue_data(driver, url):
             if len(revenue) < 3:
                 raise Exception("Incomplete revenue table")
 
+            driver.get("about:blank")
+
+            return revenue
+
             return revenue
 
         except Exception:
