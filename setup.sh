@@ -25,15 +25,17 @@ sudo apt install -y \
     curl
 
 #############################################################
+# Create virtual environment only if it doesn't exist
+#############################################################
 
-echo "Creating virtual environment..."
-
-python3 -m venv .venv
+if [ ! -d ".venv" ]; then
+    echo "Creating virtual environment..."
+    python3 -m venv .venv
+fi
 
 source .venv/bin/activate
 
 pip install --upgrade pip
-
 pip install -r requirements.txt
 
 #############################################################
@@ -52,10 +54,19 @@ fi
 
 #############################################################
 
+#############################################################
+
 mkdir -p logs
 mkdir -p data
 
-touch data/last_rank.txt
+# Create checkpoint only if it doesn't exist
+[ -f data/last_rank.txt ] || echo "0" > data/last_rank.txt
+
+# Create output file only if it doesn't exist
+[ -f data/revenue.csv ] || touch data/revenue.csv
+
+# Create failed log only if it doesn't exist
+[ -f data/failed.csv ] || touch data/failed.csv
 
 #############################################################
 
@@ -92,10 +103,15 @@ EOF
 #############################################################
 
 sudo systemctl daemon-reload
-
 sudo systemctl enable ${SERVICE_NAME}
 
-sudo systemctl restart ${SERVICE_NAME}
+if systemctl is-active --quiet ${SERVICE_NAME}; then
+    echo "Restarting service..."
+    sudo systemctl restart ${SERVICE_NAME}
+else
+    echo "Starting service..."
+    sudo systemctl start ${SERVICE_NAME}
+fi
 
 echo ""
 echo "========================================="

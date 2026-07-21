@@ -4,19 +4,6 @@ import logging
 import os
 import random
 import time
-import traceback
-
-from selenium import webdriver
-from selenium.common.exceptions import (
-    TimeoutException,
-    WebDriverException,
-    NoSuchElementException,
-)
-from selenium.webdriver.common.by import By
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-
 
 DATA_DIR = os.getenv("DATA_DIR", "./data")
 
@@ -27,6 +14,7 @@ INPUT_FILE = os.path.join(DATA_DIR, "Company.csv")
 
 RETRIES = 3
 RESTART_BROWSER_EVERY = 100
+YEARS = [str(y) for y in range(2026, 2019, -1)]
 
 
 playwright = None
@@ -130,36 +118,23 @@ def get_company_links(file_path):
 
 # ---------------- OUTPUT ---------------- #
 
+
 def append_to_csv(company, revenue):
 
-    file_exists = os.path.exists(OUTPUT_FILE)
+    file_empty = (
+        not os.path.exists(OUTPUT_FILE)
+        or os.path.getsize(OUTPUT_FILE) == 0
+    )
 
     with open(OUTPUT_FILE, "a", newline="", encoding="utf-8") as f:
-
         writer = csv.writer(f)
 
-        if not file_exists:
-
-            writer.writerow([
-                "Company",
-                "2026",
-                "2025",
-                "2024",
-                "2023",
-                "2022",
-                "2021",
-                "2020"
-            ])
+        if file_empty:
+            writer.writerow(["Company", *YEARS])
 
         writer.writerow([
             company,
-            revenue.get("2026", ""),
-            revenue.get("2025", ""),
-            revenue.get("2024", ""),
-            revenue.get("2023", ""),
-            revenue.get("2022", ""),
-            revenue.get("2021", ""),
-            revenue.get("2020", "")
+            *(revenue.get(year, "") for year in YEARS),
         ])
 
 
